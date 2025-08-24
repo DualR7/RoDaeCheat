@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <title>Hile Lisans Sistemi</title>
+    <style>
+        body { font-family: Arial, sans-serif; text-align: center; margin-top: 100px; }
+        .success { color: green; }
+        .error { color: red; }
+        #indir_butonu { display: none; }
+    </style>
+</head>
+<body>
+
+    <h1>Hile Lisans Sistemi</h1>
+    <p>Lütfen satın aldığınız lisans kodunu girin:</p>
+    
+    <input type="text" id="lisans_kutusu" placeholder="Lisans kodu">
+    <button onclick="lisansKontrol()">Kontrol Et</button>
+    
+    <p id="mesaj"></p>
+    
+    <a href="Hile_Dosyanizin_Indirme_Linki" id="indir_butonu" download>Hileyi İndir</a>
+
+    <script>
+        // WEB'DE YAYINLADIĞINIZ GOOGLE SHEETS URL'sini buraya yapıştır.
+        const GOOGLE_SHEETS_URL = "https://docs.google.com/spreadsheets/d/e/2PACX-1vQL1CzmQlD1oF_UnuGZ90D_LxERgvdac_lmrs7cmtWATIVjPnhTF7SjawoKpraPU3_qUmDcIxS6CgPE/pub?output=csv";
+
+        async function lisansKontrol() {
+            const girilenLisans = document.getElementById("lisans_kutusu").value;
+            const mesaj = document.getElementById("mesaj");
+            const indirButonu = document.getElementById("indir_butonu");
+            
+            mesaj.textContent = "Lisans kontrol ediliyor...";
+            mesaj.className = "";
+            indirButonu.style.display = "none";
+
+            try {
+                // Google Sheets'ten CSV verisini çek.
+                const response = await fetch(GOOGLE_SHEETS_URL);
+                const data = await response.text();
+                const satirlar = data.split('\n');
+                
+                let lisansGecerli = false;
+                
+                // Başlık satırını atlamak için döngü 1'den başlar.
+                for (let i = 1; i < satirlar.length; i++) {
+                    const hucreler = satirlar[i].split(',');
+                    if (hucreler.length < 2) continue; // Boş satırları atla
+                    
+                    const lisans = hucreler[0].trim();
+                    const durum = hucreler[1].trim();
+
+                    if (lisans === girilenLisans) {
+                        if (durum.toUpperCase() === "HAYIR") {
+                            lisansGecerli = true;
+                        }
+                        break;
+                    }
+                }
+                
+                if (lisansGecerli) {
+                    mesaj.textContent = "Lisansınız doğrulandı! İndirme linkiniz aşağıda.";
+                    mesaj.className = "success";
+                    indirButonu.style.display = "block";
+                    
+                } else {
+                    mesaj.textContent = "Geçersiz veya kullanılmış lisans kodu.";
+                    mesaj.className = "error";
+                }
+            } catch (error) {
+                mesaj.textContent = "Bir hata oluştu. Lütfen tekrar deneyin.";
+                mesaj.className = "error";
+            }
+        }
+    </script>
+
+</body>
+</html>
